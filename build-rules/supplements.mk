@@ -255,17 +255,16 @@ regenerate-supplement-pool:
 
 SUPPLEMENT_DEPS := data/supplement-combined-filtered.json
 
-# readlex.json ($(READLEX_PATH)) is a COMMITTED INPUT with NO recipe — the
-# EDITOR is its sole publisher. On Commit the editor daemon derives it
-# in-process (the corpus frequency pass over the pre-patch record set, then
-# apply_patches over the live basis — patches are the last word) and
-# commits+pushes it alongside patches/patches.jsonl, so the published
-# artifact is never out of sync with the patches that produced it. Downstream
-# targets depend on $(READLEX_PATH) exactly as they depend on the supplement
-# checkpoint above: a committed file make never rebuilds.
+# readlex.json ($(READLEX_PATH)) is a COMMITTED INPUT with NO recipe: it is
+# published by src/tools/apply_patches.py — the corpus frequency pass over the
+# pre-patch record set, then the patch store over the live basis, patches being
+# the last word — and committed alongside patches/patches.jsonl, so the
+# published artifact is never out of sync with the patches that produced it.
+# Downstream targets depend on $(READLEX_PATH) exactly as they depend on the
+# supplement checkpoint above: a committed file make never rebuilds.
 #
-# check-readlex guards that invariant. The editor's Commit publishes
-# readlex.json and patches/patches.jsonl together, but a hand-edit once
+# check-readlex guards that invariant. The two files are meant to be published
+# and committed together, but a hand-edit once
 # advanced the patches alone (data commit b3d434b) and nothing noticed. git
 # does not preserve mtimes, so the signal is provenance inside the data clone:
 # the last commit touching readlex.json must be at-or-after (ancestor test —
@@ -301,15 +300,14 @@ check-readlex:
 	  [ "$$status" -eq 1 ] || { echo "check-readlex: skipped — merge-base failed ($$status), provenance undecidable"; exit 0; }; \
 	  echo "check-readlex: STALE — patches/patches.jsonl has commits ($$last_patches)" >&2; \
 	  echo "  after the last publish of readlex.json ($$last_readlex)." >&2; \
-	  echo "  Press Commit in the editor to republish readlex.json; the editor is its" >&2; \
-	  echo "  sole publisher — make will NOT rebuild it." >&2; \
+	  echo "  Republish it with 'python3 src/tools/apply_patches.py', then commit it in" >&2; \
+	  echo "  data/ — make will NOT rebuild it." >&2; \
 	  exit 1; \
 	fi
 
-# The frequency corpus is still needed at RUNTIME by the editor (its basis and
-# the publish step enrich freq from it), so its lean checkout stays in setup —
-# and install-editor installs it to the daemon's runtime path ($(FREQUENCY_CORPUS)
-# is defined in common.mk, shared with build-rules/editor.mk).
+# The frequency corpus feeds the generated-supplement rule above and the
+# frequency stage of src/tools/apply_patches.py, so its lean checkout stays in
+# setup. $(FREQUENCY_CORPUS) is defined in common.mk.
 #
 # frequency-words is a ~1.4 GB all-languages submodule; setup checks it out lean
 # (sparse-checkout, only content/2018/en) so a fresh clone stays ~30 MB.

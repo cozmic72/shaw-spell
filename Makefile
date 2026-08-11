@@ -1,8 +1,8 @@
 # Makefile for Shaw-Spell
 # Provides incremental builds for dictionaries and spell checker
 
-# NOTE: site/install-site/clean-site, install-editor, dictionaries, and the
-# supplement/regenerate targets declare their own .PHONY in build-rules/*.mk.
+# NOTE: site/install-site/clean-site, dictionaries, and the supplement/regenerate
+# targets declare their own .PHONY in build-rules/*.mk.
 .PHONY: all clean install uninstall help setup spellcheck spellserver transliterations shavian-english english-shavian shavian-shavian notarize staple wordnet-cache test test-unit test-dictionary
 .PHONY: shavian-english-gb shavian-english-us english-shavian-gb english-shavian-us shavian-shavian-gb shavian-shavian-us
 .DEFAULT_GOAL := help
@@ -16,7 +16,6 @@ include build-rules/spellcheck.mk
 include build-rules/shaw-keys.mk
 include build-rules/fonts.mk
 include build-rules/site.mk
-include build-rules/editor.mk
 
 # Notarization configuration
 # Set these in .signing-config or pass on the command line
@@ -62,7 +61,6 @@ help:
 	@echo "                      and the PREBUILT data checkout. Never builds"
 	@echo "                      dictionaries — fails loudly if data/site-data or"
 	@echo "                      data/hunspell is missing (make site on the Mac)"
-	@echo "  install-editor      Deploy editor (copied code + live data git clone)"
 	@echo "  clean-site          Remove build/site (never data/site-data)"
 	@echo ""
 	@echo "Supplement targets:"
@@ -247,9 +245,9 @@ clean:
 
 # Discovered, not listed: a hand-maintained roster silently stops covering the
 # suite someone forgot to add. Excludes are by PATH, and each is a misnamed
-# non-test (see task #144) — test_editor/test_site are dev servers that hang,
+# non-test (see task #144) — test_site is a dev server that hangs,
 # test_dictionary is a CLI query tool that exits 2 on missing argv.
-UNIT_TEST_EXCLUDES := src/tools/test_editor.py src/tools/test_site.py \
+UNIT_TEST_EXCLUDES := src/tools/test_site.py \
                       src/test_dictionary.py src/test/test_dictionaries.py
 
 test: test-unit test-dictionary

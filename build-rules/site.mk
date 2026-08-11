@@ -110,17 +110,16 @@ $(BUILD_SITE)/index.cgi: $(SITE_DATA_FILES) \
 # Only the privileged commands (writing /var/www, /opt, /etc/systemd, systemctl)
 # escalate via sudo; the staging itself never runs as root.
 #
-# This server ALSO hosts the editor (make install-editor). The two share
-# /opt/shaw-spell and the /var/www/shaw-spell docroot, so every removal here is
-# SCOPED to the site's own subdirs — NEVER rm -rf the whole docroot or /opt.
+# The editor (a separate repo) is deployed to the SAME /opt/shaw-spell and
+# /var/www/shaw-spell, so every removal here is SCOPED to the site's own
+# subdirs — NEVER rm -rf the whole docroot or /opt.
 # Idempotent: safe to re-run to upgrade.
 #
 # Override any path on the command line, e.g.
 #   make install-site WWW_ROOT_SITE=/srv/www/shaw-spell
 WWW_ROOT_SITE ?= /var/www/shaw-spell
 SYSTEMD_UNIT_DIR ?= /etc/systemd/system
-# OPT_ROOT / SERVICE_USER default in editor.mk (shared); redeclare defensively
-# in case site.mk is used without editor.mk.
+# Shared with the editor's separate deploy; keep these values in step with it.
 OPT_ROOT ?= /opt/shaw-spell
 SERVICE_USER ?= www-data
 

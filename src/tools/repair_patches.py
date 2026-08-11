@@ -94,22 +94,17 @@ import json
 import shutil
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
-# patchstore lives in src/editor; basis in this dir (src/tools). Put the editor dir
-# on the path so `import patchstore` resolves (basis is already importable). Both
-# resolve the store path at call time from SHAW_SPELL_PATCH_STORE, so a temp copy
-# is applied without touching the live store.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "editor"))
-
-from basis import (                                              # noqa: E402
+# basis and patchstore resolve the store path at call time from
+# SHAW_SPELL_PATCH_STORE, so a temp copy is applied without touching the live store.
+from basis import (
     anchor_from_key,
     anchor_key,
     build_basis_index,
     reanchor_index,
 )
-from apply_patches import weak_reanchor_index                    # noqa: E402
-import patchstore                                                # noqa: E402
+from apply_patches import weak_reanchor_index
+import patchstore
 
 
 def resolves(anchor, basis_index):

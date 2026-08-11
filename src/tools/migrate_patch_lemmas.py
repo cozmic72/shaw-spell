@@ -59,11 +59,8 @@ Usage:
 """
 
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "editor"))
-
-from basis import (                                              # noqa: E402
+from basis import (
     LEMMA_FIELD,
     anchor_key,
     anchor_of,
@@ -72,8 +69,8 @@ from basis import (                                              # noqa: E402
     load_upstream,
     self_lemma,
 )
-from repair_patches import backup_store                          # noqa: E402
-import patchstore                                                # noqa: E402
+from repair_patches import backup_store
+import patchstore
 
 KIND_UPSTREAM = "upstream"
 KIND_BASIS = "basis"

@@ -11,11 +11,9 @@ else
 RUN =
 endif
 
-# Idempotent replace of one or more asset subdirs during a deploy.
-# Both install-editor and install-site hand-rolled the same "rm -rf the old
-# copy, then cp -R the new one" idiom to stage web/opt asset trees — it is
-# the single most-duplicated deploy step. This canned recipe factors it (DRY),
-# in the same $(@D)-style parametrised-recipe spirit as shaw-keys.mk.
+# Idempotent replace of one or more asset subdirs during a deploy: "rm -rf the
+# old copy, then cp -R the new one", factored out of the several install-site
+# steps that each staged a web/opt asset tree that way.
 #
 # It is designed to $(call) INTO a single-shell `@set -eu; \ ...` recipe: every
 # body line is backslash-continued, so the whole loop collapses to one recipe
@@ -147,7 +145,6 @@ SRC_INSTALLER := src/installer
 SRC_UNINSTALLER := src/uninstaller
 SRC_SITE := src/site
 SRC_SITE_DAEMON := src/site-daemon
-SRC_EDITOR := src/editor
 SRC_TOOLS := src/tools
 SRC_FONTS := src/fonts
 SRC_IMAGES := src/images
@@ -157,14 +154,9 @@ SRC_TEST := src/test
 READLEX_PATH := data/readlex.json
 WORDNET_CACHE := data/wordnet-comprehensive.json
 
-# The editor daemon's RUNTIME frequency inputs — the publish step (the Commit
-# button) refuses to run without them, so any target that needs them at build
-# time or deploys the daemon must police them. The corpus is repo-relative
-# (lean-checkout submodule; `make setup` materialises it — rule in
-# supplements.mk). The LRW list is DATA-ROOT-relative: it ships INSIDE the data
-# clone, so it resolves under data/ here and under DATA_DIR on a deployed box.
+# Repo-relative, and a lean-checkout submodule: the path exists only after
+# `make setup` materialises it (rule in supplements.mk).
 FREQUENCY_CORPUS := external/frequency-words/content/2018/en/en_full.txt
-LRW_LIST := bncfreq/1_1_all_fullalpha.txt
 
 # Common tools
 SIGN_BUNDLE := $(SRC_TOOLS)/sign-bundle.sh

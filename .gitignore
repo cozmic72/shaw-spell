@@ -2,12 +2,8 @@
 build/
 
 # Shaw Keys assets — generated from the external/shaw-keys
-# submodule (source of truth) into each docroot by the `shaw-keys` target.
-# The wrapper is a symlink the same target stages into the editor's docroot root;
-# src/site/js/shaw-keys-modal.js is the tracked original.
+# submodule (source of truth) into the docroot by the `shaw-keys` target.
 src/site/shaw-keys/
-src/editor/site/shaw-keys/
-src/editor/site/shaw-keys-modal.js
 data/wordnet-comprehensive.json
 data/definitions-latin-us.json
 data/definitions-latin-gb.json

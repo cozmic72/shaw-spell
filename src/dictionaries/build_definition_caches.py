@@ -2,18 +2,18 @@
 """
 Derive the Shavian definitions cache from the Latin definitions source.
 
-data/definitions-latin-{gb,us}.json is the SOURCE OF TRUTH: the English gloss, POS
-tag, examples (and, on gap entries, source/confidence annotations) per `lemma|synset`
-key. This script is the single straight-through pass that transliterates EVERY Latin
-definition to Shavian and writes the DERIVED cache:
+The Latin definitions shards (data/shards/definitions-latin-{gb,us}.*.json) are the
+SOURCE OF TRUTH: the English gloss, POS tag, examples (and, on gap entries,
+source/confidence annotations) per `lemma|synset` key. This script is the single
+straight-through pass that transliterates EVERY Latin definition to Shavian and
+writes the DERIVED cache:
 
     data/definitions-shavian-{gb,us}.json    {transliterated_definition,
                                               transliterated_pos,
                                               transliterated_examples}
 
 keyed identically. There is no "gap" — every source gloss is transliterated, so the
-Shavian file always covers the full Latin key set (the make dependency is the honest
-`definitions-shavian-X.json : definitions-latin-X.json`).
+Shavian file always covers the full Latin key set.
 
 Transliteration uses the shave tool on shave's OWN shipped dictionary (-b British /
 -a American). Definitions are a PRISTINE external source — shave is never fed our own
@@ -34,6 +34,9 @@ import subprocess
 import sys
 from pathlib import Path
 from html import escape
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+from shards import load_shards
 
 
 # Static WordNet POS -> English word map (used by generate_dictionaries for POS
@@ -196,14 +199,12 @@ def main():
     project_dir = script_dir.parent.parent
     data_dir = project_dir / 'data'
 
-    latin_defs_path = data_dir / f'definitions-latin-{dialect}.json'
     shavian_defs_path = data_dir / f'definitions-shavian-{dialect}.json'
 
     data_dir.mkdir(exist_ok=True)
 
     print(f"Loading Latin definition source ({dialect.upper()})...")
-    with open(latin_defs_path, 'r', encoding='utf-8') as f:
-        latin_defs = json.load(f)
+    latin_defs = load_shards(data_dir / 'shards', f'definitions-latin-{dialect}')
     print(f"Loaded {len(latin_defs)} Latin definitions")
 
     shavian_cache = build_shavian_definition_cache(

@@ -2,9 +2,8 @@
 """
 Generate Shavian dictionary XML files for macOS Dictionary.app
 
-Uses readlex.json for word data and pre-built definition caches
-(data/definitions-shavian-{gb,us}.json — build with
-src/dictionaries/build_definition_caches.py).
+Uses readlex.json for word data and the sharded definition data
+(data/shards/definitions-{latin,shavian}-{gb,us}.*.json).
 
 Generates, per dialect, under build/dictionaries/xml/:
   - shavian-english-{dialect}.xml (Shavian → English with definitions)
@@ -21,6 +20,7 @@ from collections import defaultdict
 from build_definition_caches import POS_TO_ENGLISH, POS_TO_SHAVIAN
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from shards import load_shards
 from dialect_display import (
     var_label, is_british, is_american, variations_label, rssb_role,
     split_var, BRITISH_BASE_VAR,
@@ -1594,9 +1594,8 @@ def main():
     script_dir = Path(__file__).parent
     project_dir = script_dir.parent.parent
     readlex_path = project_dir / 'data/readlex.json'
-    latin_defs_path = project_dir / f'data/definitions-latin-{dialect}.json'
+    shards_dir = project_dir / 'data/shards'
     wordnet_cache_path = project_dir / 'data/wordnet-comprehensive.json'
-    shavian_defs_path = project_dir / f'data/definitions-shavian-{dialect}.json'
     build_dir = project_dir / 'build'
     xml_dir = build_dir / 'dictionaries' / 'xml'
 
@@ -1611,18 +1610,9 @@ def main():
         readlex_raw = json.load(f)
     print(f"Loaded {len(readlex_raw)} readlex entries")
 
-    # Load the Latin definitions source (`lemma|synset`-keyed English glosses) for the
-    # shavian-english dictionary. This is the source-of-truth split off from the merged
-    # Shavian corpus (src/tools/split_definition_corpus.py).
-    latin_defs = {}
-    if latin_defs_path.exists():
-        print(f"\nLoading {dialect.upper()} Latin definitions...")
-        with open(latin_defs_path, 'r', encoding='utf-8') as f:
-            latin_defs = json.load(f)
-        print(f"Loaded definitions for {len(latin_defs)} senses")
-    else:
-        print(f"\nNote: Latin definitions not found at {latin_defs_path}")
-        print("The shavian-english dictionary will have no glosses.")
+    print(f"\nLoading {dialect.upper()} Latin definitions...")
+    latin_defs = load_shards(shards_dir, f'definitions-latin-{dialect}')
+    print(f"Loaded definitions for {len(latin_defs)} senses")
 
     wordnet_cache = {}
     if wordnet_cache_path.exists():
@@ -1637,16 +1627,9 @@ def main():
     print()
 
     shavian_def_cache = {}
-    needs_shavian_cache = 'english-shavian' in dictionaries or 'shavian-shavian' in dictionaries
-    if needs_shavian_cache:
-        if not shavian_defs_path.exists():
-            print(f"\nERROR: Shavian definition cache not found at {shavian_defs_path}")
-            print("Please run: ./src/build_definition_caches.py")
-            sys.exit(1)
-
+    if 'english-shavian' in dictionaries or 'shavian-shavian' in dictionaries:
         print("\nLoading Shavian definition cache...")
-        with open(shavian_defs_path, 'r', encoding='utf-8') as f:
-            shavian_def_cache = json.load(f)
+        shavian_def_cache = load_shards(shards_dir, f'definitions-shavian-{dialect}')
         print(f"Loaded Shavian definitions for {len(shavian_def_cache)} lemmas")
 
     readlex_data = process_readlex_with_lemmas(readlex_raw)

@@ -17,7 +17,7 @@
 	shallow = true
 [submodule "data"]
 	path = data
-	url = ssh://joro.io/var/git/shaw-spell-data.git
+	url = git@github.com:cozmic72/shaw-spell-data.git
 [submodule "external/shaw-keys"]
 	path = external/shaw-keys
 	url = git@github.com:cozmic72/shaw-keys.git

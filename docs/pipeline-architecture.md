@@ -17,8 +17,7 @@ two halves:
    upstream processing, so the editorial overlay is the last word and a patched freq is
    never recomputed away) and commits it alongside `data/patches/patches.jsonl`, so the
    published artifact is never out of sync with the patches that produced it. `make`
-   just depends on the committed file (`make check-readlex`, run by `make supplements`,
-   guards that the publish is not stale w.r.t. the patch store). Both producers finish
+   just depends on the committed file, and reads it as it stands. Both producers finish
    with the EXPORT BOUNDARY: a per-record publish whitelist (`basis.PUBLISH_FIELDS`)
    plus the ReadLex-compatibility collapse (`basis.collapse_readlex` — mergers/variant
    reverse into upstream's var vocabulary, RSSB→RRP, no-counterpart regional lanes held

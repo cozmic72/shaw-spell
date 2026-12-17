@@ -21,3 +21,6 @@
 [submodule "external/shaw-keys"]
 	path = external/shaw-keys
 	url = git@github.com:cozmic72/shaw-keys.git
+[submodule "external/shaw-spell-engine"]
+	path = external/shaw-spell-engine
+	url = git@github.com:cozmic72/shaw-spell-engine.git

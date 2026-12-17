@@ -186,10 +186,6 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
     private var cacheMisses: Int = 0
     private var totalChecks: Int = 0
 
-    // Cache the last string we checked to avoid re-tokenizing on repeated calls
-    private var lastCheckedString: String?
-    private var lastTokenizer: CFStringTokenizer?
-
     override init() {
         super.init()
 
@@ -237,60 +233,7 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
             NSLog("ShavianSpellChecker: English dictionary files not found at \(enDicPath)")
         }
 
-        // Load user's personal dictionary (learned words)
-        loadPersonalDictionary()
-
         NSLog("ShavianSpellChecker: Initialized")
-    }
-
-    private func loadPersonalDictionary() {
-        let spellingDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Spelling")
-
-        // macOS names each file after its language, and uses LocalDictionary for words
-        // learned without one
-        for langCode in ["en_GB", "en_US", "English", "LocalDictionary"] {
-            let personalDictPath = (spellingDir as NSString).appendingPathComponent(langCode)
-
-            guard FileManager.default.fileExists(atPath: personalDictPath),
-                  let contents = try? String(contentsOfFile: personalDictPath, encoding: .utf8) else {
-                continue
-            }
-
-            var learnedCount = 0
-            for word in learnedWords(in: contents) {
-                // Determine which dictionary this word belongs to
-                let isShavian = containsShavianScript(word)
-                guard let handle = isShavian ? shavianHandle : englishHandle else {
-                    continue
-                }
-
-                // Add to Hunspell runtime dictionary
-                _ = word.withCString { cWord in
-                    Hunspell_add(handle, cWord)
-                }
-
-                // Add to cache
-                spellCheckCache.set(word, true)
-                learnedCount += 1
-            }
-
-            if learnedCount > 0 {
-                NSLog("ShavianSpellChecker: Loaded %d learned words from %@", learnedCount, langCode)
-            }
-        }
-    }
-
-    // macOS records a forgotten word by appending it again, so each repeat of a word
-    // toggles it, whatever its case. It ignores lines starting with "#".
-    private func learnedWords(in contents: String) -> [String] {
-        var wordsByFoldedCase: [String: String] = [:]
-        for line in contents.components(separatedBy: "\n") where !line.isEmpty && !line.hasPrefix("#") {
-            let key = line.folding(options: .caseInsensitive, locale: nil)
-            if wordsByFoldedCase.removeValue(forKey: key) == nil {
-                wordsByFoldedCase[key] = line
-            }
-        }
-        return Array(wordsByFoldedCase.values)
     }
 
     deinit {
@@ -462,7 +405,8 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
                            at position: Int,
                            in fullString: String,
                            tokenRange: NSRange,
-                           skipRanges: [NSRange]) -> Bool {
+                           skipRanges: [NSRange],
+                           askedBy server: NSSpellServer) -> Bool {
         totalChecks += 1
 
         // Normalize word (remove soft hyphens, etc.)
@@ -521,6 +465,10 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
             spellCheckCache.set(normalizedWord, isCorrect)
         }
 
+        if !isCorrect && isLearned(word, normalizedWord: normalizedWord, by: server) {
+            return true
+        }
+
         // Failure-path heuristics. Run every time (not cached) because
         // skipRanges depends on the containing string.
         if !isCorrect && isAcceptableFalsePositive(normalizedWord,
@@ -530,6 +478,14 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
         }
 
         return isCorrect
+    }
+
+    // macOS keeps the learned words, and can change them between any two checks, so its
+    // answer must not be cached. It stores soft hyphens, which normalisation strips, so
+    // ask for both forms.
+    private func isLearned(_ word: String, normalizedWord: String, by server: NSSpellServer) -> Bool {
+        return server.isWord(inUserDictionaries: word, caseSensitive: false)
+            || server.isWord(inUserDictionaries: normalizedWord, caseSensitive: false)
     }
 
     // Full-string pass to locate URI/email spans. Returns the ranges we
@@ -602,7 +558,8 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
                               at: wordRange.location,
                               in: stringToCheck,
                               tokenRange: wordRange,
-                              skipRanges: skipRanges) {
+                              skipRanges: skipRanges,
+                              askedBy: sender) {
                     // Found misspelled word
                     wordCount.pointee = count
                     if traceEnabled {
@@ -686,63 +643,5 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
         }
 
         return results
-    }
-
-    // macOS itself appends learned and forgotten words to their file in
-    // ~/Library/Spelling, after these callbacks. A second writer here fuses or
-    // duplicates entries, and macOS reads a duplicate as forgotten.
-
-    @objc func spellServer(_ sender: NSSpellServer,
-                    didLearnWord word: String,
-                    inLanguage language: String) {
-        // Normalize word (strip soft hyphens) before learning
-        let normalizedWord = normalizeWord(word)
-
-        let isShavian = containsShavianScript(normalizedWord)
-        NSLog("ShavianSpellChecker: didLearnWord called (language: %@, script: %@)",
-              language, isShavian ? "Shavian" : "Latin")
-
-        // Determine which dictionary this word belongs to based on script
-        guard let handle = isShavian ? shavianHandle : englishHandle else {
-            NSLog("ShavianSpellChecker: No dictionary handle available for learned word")
-            return
-        }
-
-        // Add to Hunspell runtime dictionary
-        _ = normalizedWord.withCString { cWord in
-            Hunspell_add(handle, cWord)
-        }
-
-        // Update cache for this word
-        spellCheckCache.set(normalizedWord, true)
-
-        NSLog("ShavianSpellChecker: Word learned successfully")
-    }
-
-    @objc func spellServer(_ sender: NSSpellServer,
-                    didForgetWord word: String,
-                    inLanguage language: String) {
-        // Normalize word (strip soft hyphens) before forgetting
-        let normalizedWord = normalizeWord(word)
-
-        let isShavian = containsShavianScript(normalizedWord)
-        NSLog("ShavianSpellChecker: didForgetWord called (language: %@, script: %@)",
-              language, isShavian ? "Shavian" : "Latin")
-
-        // Determine which dictionary this word belongs to based on script
-        guard let handle = isShavian ? shavianHandle : englishHandle else {
-            NSLog("ShavianSpellChecker: No dictionary handle available for forgotten word")
-            return
-        }
-
-        // Remove from Hunspell runtime dictionary
-        _ = normalizedWord.withCString { cWord in
-            Hunspell_remove(handle, cWord)
-        }
-
-        // Invalidate cache for this word (mark as incorrect)
-        spellCheckCache.set(normalizedWord, false)
-
-        NSLog("ShavianSpellChecker: Word forgotten successfully")
     }
 }

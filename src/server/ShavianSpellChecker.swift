@@ -246,8 +246,9 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
     private func loadPersonalDictionary() {
         let spellingDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Spelling")
 
-        // Load words from both en_GB and en_US personal dictionaries
-        for langCode in ["en_GB", "en_US", "English"] {
+        // macOS names each file after its language, and uses LocalDictionary for words
+        // learned without one
+        for langCode in ["en_GB", "en_US", "English", "LocalDictionary"] {
             let personalDictPath = (spellingDir as NSString).appendingPathComponent(langCode)
 
             guard FileManager.default.fileExists(atPath: personalDictPath),
@@ -256,23 +257,20 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
             }
 
             var learnedCount = 0
-            for word in contents.components(separatedBy: .newlines) {
-                let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !trimmed.isEmpty else { continue }
-
+            for word in learnedWords(in: contents) {
                 // Determine which dictionary this word belongs to
-                let isShavian = containsShavianScript(trimmed)
+                let isShavian = containsShavianScript(word)
                 guard let handle = isShavian ? shavianHandle : englishHandle else {
                     continue
                 }
 
                 // Add to Hunspell runtime dictionary
-                _ = trimmed.withCString { cWord in
+                _ = word.withCString { cWord in
                     Hunspell_add(handle, cWord)
                 }
 
                 // Add to cache
-                spellCheckCache.set(trimmed, true)
+                spellCheckCache.set(word, true)
                 learnedCount += 1
             }
 
@@ -280,6 +278,19 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
                 NSLog("ShavianSpellChecker: Loaded %d learned words from %@", learnedCount, langCode)
             }
         }
+    }
+
+    // macOS records a forgotten word by appending it again, so each repeat of a word
+    // toggles it, whatever its case. It ignores lines starting with "#".
+    private func learnedWords(in contents: String) -> [String] {
+        var wordsByFoldedCase: [String: String] = [:]
+        for line in contents.components(separatedBy: "\n") where !line.isEmpty && !line.hasPrefix("#") {
+            let key = line.folding(options: .caseInsensitive, locale: nil)
+            if wordsByFoldedCase.removeValue(forKey: key) == nil {
+                wordsByFoldedCase[key] = line
+            }
+        }
+        return Array(wordsByFoldedCase.values)
     }
 
     deinit {
@@ -677,6 +688,10 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
         return results
     }
 
+    // macOS itself appends learned and forgotten words to their file in
+    // ~/Library/Spelling, after these callbacks. A second writer here fuses or
+    // duplicates entries, and macOS reads a duplicate as forgotten.
+
     @objc func spellServer(_ sender: NSSpellServer,
                     didLearnWord word: String,
                     inLanguage language: String) {
@@ -701,42 +716,7 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
         // Update cache for this word
         spellCheckCache.set(normalizedWord, true)
 
-        // Persist to user's personal dictionary file
-        saveWordToPersonalDictionary(normalizedWord, language: language)
-
         NSLog("ShavianSpellChecker: Word learned successfully")
-    }
-
-    private func saveWordToPersonalDictionary(_ word: String, language: String) {
-        let spellingDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Spelling")
-
-        // Map language codes to file names
-        var langCode = language
-        if langCode == "English" || langCode.isEmpty {
-            langCode = "en_GB"  // Default to GB
-        }
-
-        let personalDictPath = (spellingDir as NSString).appendingPathComponent(langCode)
-
-        // Read existing words
-        var words: Set<String> = []
-        if FileManager.default.fileExists(atPath: personalDictPath),
-           let contents = try? String(contentsOfFile: personalDictPath, encoding: .utf8) {
-            words = Set(contents.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-        }
-
-        // Add new word
-        words.insert(word)
-        words.remove("")  // Remove empty lines
-
-        // Write back to file
-        let sortedWords = words.sorted().joined(separator: "\n")
-        do {
-            try sortedWords.write(toFile: personalDictPath, atomically: true, encoding: .utf8)
-            NSLog("ShavianSpellChecker: Saved learned word '%@' to %@", word, langCode)
-        } catch {
-            NSLog("ShavianSpellChecker: Failed to save word to %@: %@", langCode, error.localizedDescription)
-        }
     }
 
     @objc func spellServer(_ sender: NSSpellServer,
@@ -763,40 +743,6 @@ class ShavianSpellChecker: NSObject, NSSpellServerDelegate {
         // Invalidate cache for this word (mark as incorrect)
         spellCheckCache.set(normalizedWord, false)
 
-        // Remove from user's personal dictionary file
-        removeWordFromPersonalDictionary(normalizedWord, language: language)
-
         NSLog("ShavianSpellChecker: Word forgotten successfully")
-    }
-
-    private func removeWordFromPersonalDictionary(_ word: String, language: String) {
-        let spellingDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Spelling")
-
-        // Map language codes to file names
-        var langCode = language
-        if langCode == "English" || langCode.isEmpty {
-            langCode = "en_GB"  // Default to GB
-        }
-
-        let personalDictPath = (spellingDir as NSString).appendingPathComponent(langCode)
-
-        guard FileManager.default.fileExists(atPath: personalDictPath),
-              let contents = try? String(contentsOfFile: personalDictPath, encoding: .utf8) else {
-            return
-        }
-
-        // Read existing words and remove the specified word
-        var words = Set(contents.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-        words.remove(word)
-        words.remove("")  // Remove empty lines
-
-        // Write back to file
-        let sortedWords = words.sorted().joined(separator: "\n")
-        do {
-            try sortedWords.write(toFile: personalDictPath, atomically: true, encoding: .utf8)
-            NSLog("ShavianSpellChecker: Removed word '%@' from %@", word, langCode)
-        } catch {
-            NSLog("ShavianSpellChecker: Failed to remove word from %@: %@", langCode, error.localizedDescription)
-        }
     }
 }

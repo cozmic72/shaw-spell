@@ -2,24 +2,40 @@
 //  main.swift
 //  Shavian Spell Server
 //
-//  NSSpellServer service for English with Shavian support.
+//  NSSpellServer service for English in the Shavian and Latin scripts.
 //
-//  This service handles spell-checking for all English text, supporting both:
-//  - Shavian script (𐑐-𐑿): Uses Hunspell dictionary with Shavian wordlist
-//  - Latin script (a-z): Delegates to system English spell checker
-//
-//  Users don't need to switch languages - the service automatically detects
-//  the script and routes appropriately.
+//  Users don't need to switch languages - the service detects each word's
+//  script and checks it against that script's dictionary.
 //
 
 import Foundation
+import SpellingCorrectionKit
+
+private struct ServiceResources: ResourceLoading {
+    func url(forResource name: String, withExtension ext: String) -> URL? {
+        return Bundle.main.url(forResource: name, withExtension: ext)
+    }
+}
+
+private func chosenShavianDialect() -> String {
+    return ProcessInfo.processInfo.environment["SHAVIAN_DIALECT"]
+        ?? UserDefaults.standard.string(forKey: "ShavianDialect")
+        ?? "gb"
+}
+
+private func loadSpellChecker() -> ShavianSpellChecker {
+    do {
+        return try ShavianSpellChecker(shavianDialect: chosenShavianDialect(), resources: ServiceResources())
+    } catch {
+        NSLog("Shaw-Spell: Cannot load the dictionaries: \(error.localizedDescription)")
+        exit(1)
+    }
+}
 
 autoreleasepool {
     let server = NSSpellServer()
-    let delegate = ShavianSpellChecker()
+    let delegate = loadSpellChecker()
 
-    // Register all English variants we support
-    // Each handles both Latin (delegated to system) and Shavian (our dictionary)
     let languages = [
         "English",
         "en_US",  // US English

@@ -45,18 +45,8 @@ DICT_BUNDLES = $(BUILD_DIR)/dictionaries/bundles/Shaw-Spell-Shavian-English-gb.d
                $(BUILD_DIR)/dictionaries/bundles/Shaw-Spell-English-Shavian-us.dictionary \
                $(BUILD_DIR)/dictionaries/bundles/Shaw-Spell-Shavian-us.dictionary
 
-HUNSPELL_DIR = $(BUILD_DIR)/spellcheck/hunspell
-
-HUNSPELL_FILES = $(HUNSPELL_DIR)/io.joro.shaw-spell.shavian-gb.dic \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.shavian-gb.aff \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.shavian-us.dic \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.shavian-us.aff \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.en_GB.dic \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.en_GB.aff \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.en_US.dic \
-                 $(HUNSPELL_DIR)/io.joro.shaw-spell.en_US.aff
-
 SPELLSERVER_BUNDLE = $(BUILD_DIR)/Shaw-Spell.service/Contents/MacOS/Shaw-Spell
+SERVICE_FILES = ../server/io.joro.Shaw-Spell.plist ../server/install-service.sh
 
 .PHONY: clean install
 
@@ -65,8 +55,8 @@ all: $(MACOS_DIR)/$(EXECUTABLE_NAME)
 
 # Build the complete installer app bundle atomically
 $(MACOS_DIR)/$(EXECUTABLE_NAME): $(BUILD_DIR)/$(EXECUTABLE_NAME) $(ICON_FILE) \
-                                  $(DICT_BUNDLES) $(HUNSPELL_FILES) $(SPELLSERVER_BUNDLE) \
-                                  src/Info.plist.template resources/*.html
+                                  $(DICT_BUNDLES) $(SPELLSERVER_BUNDLE) $(SERVICE_FILES) \
+                                  src/Info.plist.template resources/*.html $(REPO_ROOT)/current-version
 	@echo "Building installer app bundle..."
 	@TEMP=$$(mktemp -d) && \
 	TEMP_BUNDLE="$$TEMP/$(BUNDLE_NAME)" && \
@@ -87,12 +77,9 @@ $(MACOS_DIR)/$(EXECUTABLE_NAME): $(BUILD_DIR)/$(EXECUTABLE_NAME) $(ICON_FILE) \
 	echo "  Bundling dictionaries..." && \
 	mkdir -p "$$TEMP_RESOURCES/dictionaries" && \
 	cp -R $(DICT_BUNDLES) "$$TEMP_RESOURCES/dictionaries/" && \
-	echo "  Bundling Hunspell files..." && \
-	mkdir -p "$$TEMP_RESOURCES/hunspell" && \
-	cp $(HUNSPELL_FILES) "$$TEMP_RESOURCES/hunspell/" && \
 	echo "  Bundling spell server..." && \
 	cp -R "$(BUILD_DIR)/Shaw-Spell.service" "$$TEMP_RESOURCES/" && \
-	cp "../../src/server/io.joro.Shaw-Spell.plist" "$$TEMP_RESOURCES/" && \
+	cp $(SERVICE_FILES) "$$TEMP_RESOURCES/" && \
 	echo "  Code signing..." && \
 	$(REPO_ROOT)/src/tools/sign-bundle.sh bundle "$$TEMP_BUNDLE" $(ENTITLEMENTS) && \
 	echo "  Moving to final location..." && \

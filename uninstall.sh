@@ -24,7 +24,7 @@ LAUNCH_AGENT_INSTALLED=false
 if ls "$HOME/Library/Dictionaries/"*Shavian* 2>/dev/null | grep -q .; then
     USER_DICTS_INSTALLED=true
 fi
-if ls "$HOME/Library/Spelling/shaw-"* 2>/dev/null | grep -q .; then
+if ls "$HOME/Library/Spelling/io.joro.shaw-spell."* 2>/dev/null | grep -q .; then
     USER_SPELLING_INSTALLED=true
 fi
 if [ -d "$HOME/Library/Services/Shaw-Spell.service" ]; then
@@ -38,7 +38,7 @@ fi
 if ls /Library/Dictionaries/*Shavian* 2>/dev/null | grep -q .; then
     SYSTEM_DICTS_INSTALLED=true
 fi
-if ls /Library/Spelling/shaw-* 2>/dev/null | grep -q .; then
+if ls /Library/Spelling/io.joro.shaw-spell.* 2>/dev/null | grep -q .; then
     SYSTEM_SPELLING_INSTALLED=true
 fi
 if [ -d /Library/Services/Shaw-Spell.service ]; then
@@ -60,13 +60,13 @@ if [ "$SYSTEM_DICTS_INSTALLED" = true ]; then
 fi
 
 if [ "$USER_SPELLING_INSTALLED" = true ]; then
-    echo "  User Hunspell Dictionaries:"
-    ls "$HOME/Library/Spelling/shaw-"* 2>/dev/null | sed 's/^/    - /'
+    echo "  User Hunspell Dictionaries (version 1.3 and earlier):"
+    ls "$HOME/Library/Spelling/io.joro.shaw-spell."* 2>/dev/null | sed 's/^/    - /'
 fi
 
 if [ "$SYSTEM_SPELLING_INSTALLED" = true ]; then
-    echo "  System Hunspell Dictionaries (requires admin):"
-    ls /Library/Spelling/shaw-* 2>/dev/null | sed 's/^/    - /'
+    echo "  System Hunspell Dictionaries (version 1.3 and earlier) (requires admin):"
+    ls /Library/Spelling/io.joro.shaw-spell.* 2>/dev/null | sed 's/^/    - /'
 fi
 
 if [ "$USER_SERVICE_INSTALLED" = true ]; then
@@ -127,7 +127,7 @@ fi
 
 if [ "$USER_SPELLING_INSTALLED" = true ]; then
     echo "Removing user Hunspell dictionaries..."
-    rm -f "$HOME/Library/Spelling/shaw-"* 2>/dev/null || true
+    rm -f "$HOME/Library/Spelling/io.joro.shaw-spell."* 2>/dev/null || true
 fi
 
 if [ "$USER_SERVICE_INSTALLED" = true ]; then
@@ -155,7 +155,7 @@ if [ "$NEED_SUDO" = true ]; then
 
     if [ "$SYSTEM_SPELLING_INSTALLED" = true ]; then
         echo "Removing system Hunspell dictionaries..."
-        sudo rm -f /Library/Spelling/shaw-* 2>/dev/null || true
+        sudo rm -f /Library/Spelling/io.joro.shaw-spell.* 2>/dev/null || true
     fi
 
     if [ "$SYSTEM_SERVICE_INSTALLED" = true ]; then
@@ -173,6 +173,6 @@ echo "Uninstallation complete!"
 echo ""
 echo "Note: You may want to also remove:"
 echo "  - Log file: $HOME/Library/Logs/Shaw-Spell.log"
-echo "  - User preference: defaults delete ShavianDialect"
+echo "  - User preference: defaults delete io.joro.Shaw-Spell ShavianDialect"
 echo ""
 echo "Please restart Dictionary.app if it's running."

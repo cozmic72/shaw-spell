@@ -19,6 +19,9 @@ and decisions.md before touching anything.
   patch store is the only persisted editorial artifact; the owner accepts, nothing
   auto-accepts. → [editorial-overlay-design.md](editorial-overlay-design.md).
   Code: [`src/editor/`](../src/editor/).
+- **macOS spell server** — checks and corrects Shavian and Latin words with the trie engine in
+  `external/shaw-spell-engine`. The web app still suggests spellings with Hunspell. →
+  [README](../README.md#the-macos-spell-server). Code: [`src/server/`](../src/server/).
 - **Record & patch schema** — the fields a record carries, and the patch shape. →
   [record-schema.md](record-schema.md).
 - **Data files** — what each file under `data/` is, who writes it, whether it ships. →

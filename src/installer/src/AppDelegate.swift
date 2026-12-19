@@ -191,77 +191,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         // Determine installation directories (always user, both dialects)
         let homeDir = NSHomeDirectory()
         let dictDir = homeDir + "/Library/Dictionaries"
-        let spellingDir = homeDir + "/Library/Spelling"
-        let servicesDir = homeDir + "/Library/Services"
-        let launchAgentDir = homeDir + "/Library/LaunchAgents"
-        let logsDir = homeDir + "/Library/Logs"
 
         script += """
         RESOURCES_DIR='\(resourcesPath)'
         DICT_DIR='\(dictDir)'
-        SPELLING_DIR='\(spellingDir)'
-        SERVICES_DIR='\(servicesDir)'
-        LAUNCH_AGENT_DIR='\(launchAgentDir)'
-        LOGS_DIR='\(logsDir)'
-
-        """
-
-        // Create directories
-        script += """
-        echo 'Creating directories...'
-        mkdir -p "$DICT_DIR"
-        mkdir -p "$SPELLING_DIR"
-        mkdir -p "$SERVICES_DIR"
-        mkdir -p "$LAUNCH_AGENT_DIR"
-        mkdir -p "$LOGS_DIR"
 
         """
 
         // Install both GB and US dictionaries
         script += """
         echo 'Installing dictionaries...'
-        cp -R "$RESOURCES_DIR/dictionaries/Shaw-Spell-Shavian-English-gb.dictionary" "$DICT_DIR/" 2>/dev/null || true
-        cp -R "$RESOURCES_DIR/dictionaries/Shaw-Spell-English-Shavian-gb.dictionary" "$DICT_DIR/" 2>/dev/null || true
-        cp -R "$RESOURCES_DIR/dictionaries/Shaw-Spell-Shavian-gb.dictionary" "$DICT_DIR/" 2>/dev/null || true
-        cp -R "$RESOURCES_DIR/dictionaries/Shaw-Spell-Shavian-English-us.dictionary" "$DICT_DIR/" 2>/dev/null || true
-        cp -R "$RESOURCES_DIR/dictionaries/Shaw-Spell-English-Shavian-us.dictionary" "$DICT_DIR/" 2>/dev/null || true
-        cp -R "$RESOURCES_DIR/dictionaries/Shaw-Spell-Shavian-us.dictionary" "$DICT_DIR/" 2>/dev/null || true
+        mkdir -p "$DICT_DIR"
+        cp -R "$RESOURCES_DIR"/dictionaries/*.dictionary "$DICT_DIR/"
 
-        echo 'Installing spell checking dictionaries...'
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.shavian-gb.dic" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.shavian-gb.aff" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.shavian-us.dic" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.shavian-us.aff" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.en_GB.dic" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.en_GB.aff" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.en_US.dic" "$SPELLING_DIR/" 2>/dev/null || true
-        cp "$RESOURCES_DIR/hunspell/io.joro.shaw-spell.en_US.aff" "$SPELLING_DIR/" 2>/dev/null || true
-
-        """
-
-        // Install spell server
-        script += """
-        echo 'Installing spell server...'
-        cp -R "$RESOURCES_DIR/Shaw-Spell.service" "$SERVICES_DIR/"
-
-        """
-
-        // Install LaunchAgent
-        script += """
-        echo 'Installing LaunchAgent...'
-        sed 's|__HOME__|\(homeDir)|g' "$RESOURCES_DIR/io.joro.Shaw-Spell.plist" > "$LAUNCH_AGENT_DIR/io.joro.Shaw-Spell.plist"
-
-        """
-
-        // Load and start LaunchAgent
-        script += """
-        echo 'Starting spell server...'
-        # Stop any existing instance
-        launchctl bootout gui/$(id -u)/io.joro.Shaw-Spell 2>/dev/null || true
-        # Bootstrap the service (modern way to load)
-        launchctl bootstrap gui/$(id -u) "$LAUNCH_AGENT_DIR/io.joro.Shaw-Spell.plist" 2>/dev/null || true
-        # Force start immediately (in case RunAtLoad doesn't trigger)
-        launchctl kickstart -k gui/$(id -u)/io.joro.Shaw-Spell
+        "$RESOURCES_DIR/install-service.sh" "$RESOURCES_DIR/Shaw-Spell.service" "$RESOURCES_DIR/io.joro.Shaw-Spell.plist"
 
         """
 
@@ -294,14 +237,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             task.launchPath = "/bin/bash"
             task.arguments = [scriptPath]
 
+            let pipe = Pipe()
+            task.standardOutput = pipe
+            task.standardError = pipe
+
             task.launch()
+            let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             task.waitUntilExit()
 
             DispatchQueue.main.async {
                 if task.terminationStatus == 0 {
                     self?.showDictionaryPage()
                 } else {
-                    self?.showError("Installation failed. Please check the logs and try again.")
+                    self?.showError("Installation failed:\n\(output)")
                 }
             }
         }

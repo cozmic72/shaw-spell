@@ -1,5 +1,5 @@
-# Spellcheck rules - Hunspell dictionaries and spell server
-# Generates Hunspell .dic/.aff files and builds the NSSpellServer service
+# Spellcheck rules - the web app's Hunspell dictionaries, and the macOS spell
+# server, which uses external/shaw-spell-engine instead
 
 ###########################################
 # Hunspell Dictionary Generation
@@ -59,17 +59,19 @@ $(BUILD_HUNSPELL)/io.joro.shaw-spell.en_US.aff: $(HUNSPELL_EN_US)
 # Spell server bundle - the actual executable inside the service bundle
 SPELLSERVER_BUNDLE = $(BUILD_ROOT)/Shaw-Spell.service/Contents/MacOS/Shaw-Spell
 
-$(SPELLSERVER_BUNDLE): $(wildcard $(SRC_SERVER)/*.swift) $(wildcard $(SRC_SERVER)/*.h) \
-                       $(SRC_SERVER)/Makefile $(SRC_SERVER)/Info.plist.template \
-                       $(HUNSPELL_FILES)
-	@echo "Building spell server..."
-	@cd $(SRC_SERVER) && $(MAKE)
+# Always asked: src/server/Makefile knows what is stale, and an up-to-date bundle
+# keeps its timestamp.
+.PHONY: build-spellserver
+build-spellserver:
+	@$(MAKE) -C $(SRC_SERVER)
+
+$(SPELLSERVER_BUNDLE): build-spellserver ;
 
 ###########################################
 # Convenience Targets
 ###########################################
 
-.PHONY: spellcheck spellserver hunspell
+.PHONY: spellcheck spellserver hunspell test-server
 
 spellcheck: $(HUNSPELL_FILES)
 	@echo "All Hunspell dictionaries (Shavian & Latin) built successfully!"
@@ -80,3 +82,6 @@ hunspell: $(HUNSPELL_FILES)
 spellserver: $(SPELLSERVER_BUNDLE)
 	@echo "Spell server built successfully!"
 	@echo "Location: build/Shaw-Spell.service/"
+
+test-server:
+	@$(MAKE) -C $(SRC_SERVER) test

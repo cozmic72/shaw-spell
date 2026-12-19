@@ -136,7 +136,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Check Hunspell dictionaries
+        // Check Hunspell dictionaries, which version 1.3 and earlier installed
         let userSpellingDir = (homeDir as NSString).appendingPathComponent("Library/Spelling")
         if let spellingFiles = try? FileManager.default.contentsOfDirectory(atPath: userSpellingDir) {
             let shawFiles = spellingFiles.filter { $0.hasPrefix("io.joro.shaw-spell.") }
@@ -303,7 +303,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
             Optional cleanup:
             • Log file: ~/Library/Logs/Shaw-Spell.log
-            • Preference: defaults delete ShavianDialect
+            • Preference: defaults delete io.joro.Shaw-Spell ShavianDialect
 
             Please restart Dictionary.app if it's running.
             """

@@ -14,11 +14,11 @@ Shaw-Spell provides dictionaries for Dictionary.app and system-wide spell checki
 ### Prerequisites
 
 ```bash
-# Install Xcode Command Line Tools
-xcode-select --install
+# Install Xcode 16 or later from the App Store. The spell server is a universal
+# binary, which the Command Line Tools alone cannot build.
 
 # Install dependencies via Homebrew
-brew install hunspell      # Spell checking library (also needed by the web-UI daemon)
+brew install hunspell      # Suggests spellings in the web-UI daemon; the Mac app does not use it
 brew install python@3      # For build scripts
 
 # Homebrew installs libhunspell as libhunspell-1.7.dylib. The `hunspell`
@@ -72,7 +72,23 @@ This builds and installs the spell checker and the dictionaries under ~/Library.
 (hermitdave/FrequencyWords) ships every language at ~1.4 GB, but Shaw-Spell uses
 only `content/2018/en/en_full.txt`. `make setup` checks it out with a
 sparse-checkout so the tree stays ~30 MB instead of 1.4 GB; the other submodules
-init normally. The target is re-runnable and safe to run on an existing tree.
+init normally. The spelling engine, `external/shaw-spell-engine`, has its own
+`shaw-spell-data` submodule, about 600 MB, from which its dictionaries are built. The target is re-runnable and safe to run on an existing tree.
+
+### The macOS spell server
+
+`src/server` is a Swift package: a thin layer over
+[`external/shaw-spell-engine`](external/shaw-spell-engine/README.md), which answers whether a
+word is right and what else it could be. `make spellserver` has the engine build its
+dictionaries, one trie file per script, and copies them into `Shaw-Spell.service`. A server
+that cannot load them logs why to `~/Library/Logs/Shaw-Spell.log` and exits.
+
+- **Latin text** is checked in American spelling when macOS asks for U.S. English, and in
+  British spelling otherwise.
+- **Shavian text** follows the `ShavianDialect` setting, `gb` (the default) or `us`:
+  `defaults write io.joro.Shaw-Spell ShavianDialect us`, then restart the server.
+
+`make test-server` runs its tests. They neither install nor register a spell server.
 
 ### Serving the web frontend
 
@@ -104,17 +120,10 @@ substitutes when staging the web frontend, and the dictionary bundles built by
 `build-rules/dictionaries.mk`. The `Info.plist.template` files under `src/installer/`,
 `src/server/` and `src/uninstaller/` carry the same placeholder.
 
-⚠ **Bumping `current-version` regenerates nothing.** It is not a prerequisite of any rule that
-consumes it — verified against Make's own expanded rule database, in which no target lists it. Make
-tracks file prerequisites, not variable values, and `VERSION` is a variable assigned at parse time
-by `$(shell cat current-version)`. So editing the file changes what the *next* rebuild would stamp,
-while leaving every already-built artifact holding the version it was built with, until something
-unrelated forces it to rebuild. The site rule is the clearest case: it lists an exhaustive
-prerequisite set, down to the `Makefile` itself, and still not `current-version`.
-
-**After a version bump, force the affected outputs to rebuild rather than trusting the graph.**
-A release built without doing so ships artifacts stamped with the previous version, and nothing
-in the build reports it.
+⚠ **Bumping `current-version` rebuilds the spell server, installer and uninstaller, but not the
+Dictionary.app bundles or the site.** Make tracks files, not variable values, and no rule for those
+two lists `current-version`. They keep the version they were built with until something else makes
+them stale, and nothing in the build reports it. **After a version bump, force them to rebuild.**
 
 ## Supplement Data Pipeline
 
@@ -165,7 +174,9 @@ python3 src/tools/generate_review_files.py
 | `make review-files` | Generate review TSVs for human inspection |
 | `make transliterations` | Rebuild Shavian definition caches (requires shave) |
 | `make dictionaries` | Build all Apple Dictionary bundles |
-| `make spellcheck` | Build all Hunspell dictionaries |
+| `make spellserver` | Build the macOS spell server and its tries |
+| `make test-server` | Test the macOS spell server |
+| `make spellcheck` | Build the web app's Hunspell dictionaries |
 | `make site` | Build web dictionary frontend |
 
 ### Confidence Scoring

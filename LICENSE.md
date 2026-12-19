@@ -110,8 +110,9 @@ Spell checking library: https://hunspell.github.io/
 **License**: Tri-licensed under GPL-2.0 OR LGPL-2.1 OR MPL-1.1
 **Copyright**: (C) 2002-2022 Németh László and contributors
 
-Shaw-Spell bundles the Hunspell library. You may choose to use Hunspell under
-any one of these licenses:
+The Shaw-Spell web app uses the Hunspell library to suggest spellings. The Mac
+app does not contain it. You may choose to use Hunspell under any one of these
+licenses:
 
 - **GNU General Public License v2.0** (GPL-2.0)
 - **GNU Lesser General Public License v2.1** (LGPL-2.1)
@@ -168,7 +169,7 @@ Full license text: http://scripts.sil.org/OFL
 | Readlex | MIT | Shavian word mappings |
 | Open English WordNet | CC BY 4.0 | Dictionary definitions and spell-checking word lists |
 | Princeton WordNet 3.0 | WordNet License | Source for Open English WordNet |
-| Hunspell | GPL-2/LGPL-2.1/MPL-1.1 | Spell checking library (used under LGPL-2.1) |
+| Hunspell | GPL-2/LGPL-2.1/MPL-1.1 | Spelling suggestions in the web app (used under LGPL-2.1) |
 | Inter Alia, Ormin | SIL OFL 1.1 | Shavian fonts served to the site and keyboard |
 
 ---
@@ -181,7 +182,7 @@ When redistributing Shaw-Spell or its derivative works:
 2. **Credit Open English WordNet**: "Dictionary definitions from Open English WordNet,
    derived from Princeton WordNet 3.0 (Copyright 2006 Princeton University)"
 3. **Credit Readlex**: "Shavian word data from Readlex (Copyright 2024 Shavian-info)"
-4. **Credit Hunspell**: "Spell checking powered by Hunspell (Copyright 2002-2022 Németh László)"
+4. **Credit Hunspell**, if you redistribute the web app: "Spell checking powered by Hunspell (Copyright 2002-2022 Németh László)"
 5. **Include the font copyright notices and the OFL** with any copy of the bundled
    fonts, and do not sell the fonts by themselves
 6. **Indicate modifications** if you've modified any of the bundled data

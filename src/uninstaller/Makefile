@@ -43,7 +43,7 @@ ICON_FILE = $(BUILD_DIR)/icons/uninstaller-AppIcon.icns
 all: $(MACOS_DIR)/$(EXECUTABLE_NAME)
 
 # Build the complete uninstaller app bundle atomically
-$(MACOS_DIR)/$(EXECUTABLE_NAME): $(BUILD_DIR)/$(EXECUTABLE_NAME) $(ICON_FILE) src/Info.plist.template
+$(MACOS_DIR)/$(EXECUTABLE_NAME): $(BUILD_DIR)/$(EXECUTABLE_NAME) $(ICON_FILE) src/Info.plist.template $(REPO_ROOT)/current-version
 	@echo "Building uninstaller app bundle..."
 	@TEMP=$$(mktemp -d) && \
 	TEMP_BUNDLE="$$TEMP/$(BUNDLE_NAME)" && \

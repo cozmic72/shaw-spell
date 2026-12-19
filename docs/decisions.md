@@ -263,3 +263,28 @@ The editor works over `definitions-shavian-{gb,us}.json` only; the English gloss
 correct the Shavian transliteration → a `definition-patches.jsonl` patch. New source ingest:
 Wikidata CC0 (names gap) only; kaikki examples dropped ("we want definitions not examples").
 → [definitions-editor-design.md](definitions-editor-design.md) §6a.
+
+---
+
+## Spell checking on the Mac
+
+**The Mac spell server uses our own trie engine, not Hunspell** — PROPOSED (the owner ruled
+"No on Hunspell" for release 2.0, 2026-12; an agent wrote this entry).
+We will answer both "is this word right?" and "what are the guesses?" from
+`external/shaw-spell-engine`, with its tries inside `Shaw-Spell.service`. A missing or damaged
+trie stops the server; there is no fallback to Hunspell or to an empty dictionary.
+Consequences: a name needs its capital in Latin ("london" is flagged); Latin follows the language
+macOS passes and accepts only that dialect's spellings, where one dictionary served every language
+and accepted "color" and "organize" as well as "colour"; Latin words known to WordNet but not to
+ReadLex are flagged until they reach ReadLex; programs that read Hunspell dictionaries from
+`~/Library/Spelling` lose ours. The web app keeps Hunspell, so its generators stay for now.
+→ [`SpellingDictionary.swift`](../src/server/Sources/SpellingDictionary.swift).
+
+**Spell server defaults awaiting the owner** — PROPOSED (put to the owner, not yet confirmed).
+The namer dot is optional when checking; learned words are accepted but not offered as guesses;
+plain "English" is American in Latin, like `en_US` and `en` (chosen by the agent: macOS resolves
+"English" to `en`, its own name for U.S. English). The server registers "English", `en_US` and
+`en_GB` only; `Info.plist` also lists Australian, Canadian and New Zealand English, which it does
+not serve.
+→ `togglingNamerDot`, `namesOfUSEnglish`, `checkWord` in
+[`src/server/Sources/`](../src/server/Sources/).

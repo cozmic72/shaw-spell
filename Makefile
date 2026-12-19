@@ -44,7 +44,8 @@ help:
 	@echo "  installer           Build installer app only"
 	@echo "  uninstaller-app     Build uninstaller app only"
 	@echo "  dmg                 Build DMG (without notarization)"
-	@echo "  spellcheck          Build all Hunspell dictionaries"
+	@echo "  spellserver         Build the macOS spell server and its tries"
+	@echo "  spellcheck          Build the web app's Hunspell dictionaries"
 	@echo "  dictionaries        Build all Dictionary.app bundles (GB & US)"
 	@echo "  site                BUILD MACHINE: build dictionaries, publish the"
 	@echo "                      JSON indexes + hunspell into data/site-data +"
@@ -52,7 +53,8 @@ help:
 	@echo "                      stage the frontend into build/site"
 	@echo ""
 	@echo "Test targets:"
-	@echo "  test                Both of the below"
+	@echo "  test                All of the below"
+	@echo "  test-server         The spell server's checking and guessing, and its install script"
 	@echo "  test-unit           Every src/**/test_*.py suite (discovered, not listed)"
 	@echo "  test-dictionary     Entry-shape checks against the built GB XML"
 	@echo ""
@@ -111,12 +113,12 @@ SITE_ICONS = $(ICON_FAVICON) $(ICON_APPLE_TOUCH)
 
 $(INSTALLER_APP): $(DICT_SHAVIAN_ENGLISH_GB) $(DICT_ENGLISH_SHAVIAN_GB) $(DICT_SHAVIAN_SHAVIAN_GB) \
                   $(DICT_SHAVIAN_ENGLISH_US) $(DICT_ENGLISH_SHAVIAN_US) $(DICT_SHAVIAN_SHAVIAN_US) \
-                  $(HUNSPELL_GB) $(HUNSPELL_US) $(HUNSPELL_EN_GB) $(HUNSPELL_EN_US) \
                   $(SPELLSERVER_BUNDLE) $(INSTALLER_ICON) \
-                  src/installer/src/*.swift src/installer/src/Info.plist.template src/installer/resources/*.html
+                  src/installer/src/*.swift src/installer/src/Info.plist.template src/installer/resources/*.html \
+                  src/installer/Makefile src/server/install-service.sh src/server/io.joro.Shaw-Spell.plist current-version
 	@cd src/installer && $(MAKE)
 
-$(UNINSTALLER_APP): $(UNINSTALLER_ICON) src/uninstaller/src/*.swift src/uninstaller/src/Info.plist.template src/uninstaller/Makefile
+$(UNINSTALLER_APP): $(UNINSTALLER_ICON) src/uninstaller/src/*.swift src/uninstaller/src/Info.plist.template src/uninstaller/Makefile current-version
 	@cd src/uninstaller && $(MAKE)
 
 .PHONY: installer uninstaller-app
@@ -207,12 +209,6 @@ install: all
 	@cd $(DICT_DIR) && $(MAKE) DICT_TYPE=shavian-english DIALECT=us install
 	@cd $(DICT_DIR) && $(MAKE) DICT_TYPE=english-shavian DIALECT=us install
 	@cd $(DICT_DIR) && $(MAKE) DICT_TYPE=shavian-shavian DIALECT=us install
-	@echo "Installing Hunspell dictionaries to ~/Library/Spelling..."
-	@mkdir -p ~/Library/Spelling
-	@cp build/io.joro.shaw-spell.shavian-gb.* ~/Library/Spelling/ 2>/dev/null || true
-	@cp build/io.joro.shaw-spell.shavian-us.* ~/Library/Spelling/ 2>/dev/null || true
-	@cp build/io.joro.shaw-spell.en_GB.* ~/Library/Spelling/ 2>/dev/null || true
-	@cp build/io.joro.shaw-spell.en_US.* ~/Library/Spelling/ 2>/dev/null || true
 	@echo "Installing spell server..."
 	@cd src/server && $(MAKE) install
 	@echo ""
@@ -249,7 +245,7 @@ clean:
 UNIT_TEST_EXCLUDES := src/tools/test_site.py \
                       src/test_dictionary.py src/test/test_dictionaries.py
 
-test: test-unit test-dictionary
+test: test-unit test-server test-dictionary
 
 test-unit:
 	@echo "Running unit suites..."

@@ -275,8 +275,9 @@ We will answer both "is this word right?" and "what are the guesses?" from
 trie stops the server; there is no fallback to Hunspell or to an empty dictionary.
 Consequences: a name needs its capital in Latin ("london" is flagged); Latin follows the language
 macOS passes and accepts only that dialect's spellings, where one dictionary served every language
-and accepted "color" and "organize" as well as "colour"; Latin words known to WordNet but not to
-ReadLex are flagged until they reach ReadLex; programs that read Hunspell dictionaries from
+and accepted "color" and "organize" as well as "colour"; everyday Latin words
+that ReadLex lacks come from the engine's WordNet list, and the rest are flagged until ReadLex has
+them; programs that read Hunspell dictionaries from
 `~/Library/Spelling` lose ours. The web app keeps Hunspell, so its generators stay for now.
 → [`SpellingDictionary.swift`](../src/server/Sources/SpellingDictionary.swift).
 

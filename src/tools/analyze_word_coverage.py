@@ -247,7 +247,7 @@ Examples:
     repo_root = script_dir.parent.parent
 
     readlex_path = repo_root / 'external' / 'readlex' / 'readlex.json'
-    wordnet_yaml_dir = repo_root / 'external' / 'english-wordnet' / 'src' / 'yaml'
+    wordnet_yaml_dir = repo_root / 'external/shaw-spell-engine/external/english-wordnet/src/yaml'
     hunspell_gb_path = repo_root / 'external' / 'hunspell-en' / 'en_GB (Marco Pinto) (-ise -ize) (2025+)' / 'en_GB.dic'
     hunspell_us_path = repo_root / 'external' / 'hunspell-en' / 'en_US (Kevin Atkinson)' / 'en_US.dic'
 

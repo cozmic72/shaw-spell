@@ -25,7 +25,7 @@ from ml_ipa_normalizer import ml_normalize_ipa, load_model, strip_stress
 from shave_tool import require_shave
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-YAML_DIR = ROOT / "external" / "english-wordnet" / "src" / "yaml"
+YAML_DIR = ROOT / "external/shaw-spell-engine/external/english-wordnet/src/yaml"
 READLEX_PATH = ROOT / "external" / "readlex" / "readlex.json"
 OUT_RELIABLE = ROOT / "data" / "supplement-wordnet-reliable.json"
 OUT_SPECULATIVE = ROOT / "data" / "supplement-wordnet-speculative.json"

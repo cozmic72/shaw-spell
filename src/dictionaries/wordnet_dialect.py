@@ -276,7 +276,7 @@ if __name__ == '__main__':
         yaml_dir = Path(sys.argv[1])
     else:
         # Default path
-        yaml_dir = Path(__file__).parent.parent.parent / 'external/english-wordnet/src/yaml'
+        yaml_dir = Path(__file__).parent.parent.parent / 'external/shaw-spell-engine/external/english-wordnet/src/yaml'
 
     if not yaml_dir.exists():
         print(f"ERROR: WordNet YAML directory not found at {yaml_dir}")

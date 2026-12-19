@@ -276,18 +276,21 @@ trie stops the server; there is no fallback to Hunspell or to an empty dictionar
 Consequences: a name needs its capital in Latin ("london" is flagged); Latin follows the language
 macOS passes and accepts only that dialect's spellings, where one dictionary served every language
 and accepted "color" and "organize" as well as "colour"; everyday Latin words
-that ReadLex lacks come from the engine's WordNet list, and the rest are flagged until ReadLex has
+and names that ReadLex lacks come from the engine's WordNet list, and the rest are flagged until ReadLex has
 them; programs that read Hunspell dictionaries from
 `~/Library/Spelling` lose ours. The web app keeps Hunspell, so its generators stay for now.
 → [`SpellingDictionary.swift`](../src/server/Sources/SpellingDictionary.swift).
 
-**WordNet stays at a version that has proper nouns** — PROPOSED (the owner ruled "put the pin
-back", 2026-12; an agent wrote this entry).
+**The engine's WordNet is our only one, at a version that has proper nouns** — PROPOSED (the owner
+ruled "put the pin back" and to pin it in the engine, 2026-12; an agent wrote this entry).
 Open English WordNet removed its proper nouns on 2025-12-09 (`f302054`); they went to a separate
-project, Open English Namenet. Our vocabulary gets names such as Socrates from WordNet, so we will
-keep `external/english-wordnet` at `9cb02f2`, from five days before the removal, and not update it.
-Consequences: WordNet's later corrections and new words ("chatbot", "audiobook") do not reach us.
-⚠ An unrelated commit (`7d33807`, 2026-07) moved the submodule unnoticed, and the names were lost.
+project, Open English Namenet. Our vocabulary gets names such as Socrates from WordNet, so
+`external/shaw-spell-engine` holds it as a submodule at `9cb02f2`, from five days before the
+removal, and our definitions read that copy. We will not pin WordNet here as well, or update it.
+Consequences: WordNet's later corrections and new words ("chatbot", "audiobook") do not reach us;
+the engine's submodules must be checked out, recursively, to build the WordNet cache.
+⚠ This repository had its own pin until an unrelated commit (`7d33807`, 2026-07) moved it unnoticed,
+and the names were lost.
 
 **Spell server defaults awaiting the owner** — PROPOSED (put to the owner, not yet confirmed).
 The namer dot is optional when checking; learned words are accepted but not offered as guesses;

@@ -6,7 +6,7 @@
 ###########################################
 
 # Comprehensive WordNet cache (auto-builds if missing, ~2 min)
-$(WORDNET_CACHE): $(SRC_TOOLS)/build_wordnet_cache.py $(SRC_DICTIONARIES)/wordnet_dialect.py $(wildcard external/english-wordnet/src/yaml/*.yaml)
+$(WORDNET_CACHE): $(SRC_TOOLS)/build_wordnet_cache.py $(SRC_DICTIONARIES)/wordnet_dialect.py $(wildcard external/shaw-spell-engine/external/english-wordnet/src/yaml/*.yaml)
 	@echo "Building comprehensive WordNet cache from YAML..."
 	@echo "This is expensive preprocessing (~2 minutes)."
 	@mkdir -p data

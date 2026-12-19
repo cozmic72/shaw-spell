@@ -417,14 +417,14 @@ def main():
 
     # Paths
     project_dir = Path(__file__).parent.parent.parent
-    yaml_dir = project_dir / 'external/english-wordnet/src/yaml'
+    yaml_dir = project_dir / 'external/shaw-spell-engine/external/english-wordnet/src/yaml'
     definitions_path = project_dir / 'build/wordnet-definitions.json'
     overrides_path = project_dir / 'src/dictionaries/wordnet-overrides.yaml'
 
     # Validate inputs
     if not yaml_dir.exists():
         print(f"ERROR: YAML directory not found: {yaml_dir}")
-        print("Please ensure external/english-wordnet submodule is initialized")
+        print("Run: git submodule update --init --recursive external/shaw-spell-engine")
         sys.exit(1)
 
     print("="*60)
